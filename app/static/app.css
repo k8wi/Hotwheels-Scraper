@@ -194,7 +194,6 @@ input[type="search"] {
 .item-card {
   display: flex;
   flex-direction: column;
-  aspect-ratio: 1 / 1;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -208,14 +207,14 @@ input[type="search"] {
 
 .thumb {
   position: relative;
-  flex: 1 1 0;
-  min-height: 0;
   width: 100%;
+  aspect-ratio: 1 / 1;
   background: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: 4px;
+  overflow: hidden;
 }
 
 .thumb img {
@@ -241,11 +240,12 @@ input[type="search"] {
 }
 
 .item-info {
-  padding: 7px 8px 8px;
+  padding: 8px 9px 10px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  flex-shrink: 0;
+  gap: 6px;
+  flex: 1;
+  justify-content: space-between;
 }
 
 .item-title {
