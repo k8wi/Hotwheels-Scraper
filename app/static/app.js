@@ -75,6 +75,7 @@ const SITE_LOGOS = {
   firstcry: "https://cdn.fcglcdn.com/brainbees/images/n/fc_logo.png",
   bigbasket: "https://www.bbassets.com/bb2assets/pwa-icons/icons/bb96.png",
   funcorp: "https://www.funcorp.in/cdn/shop/files/funcorp-logo-png-new.png",
+  blinkit: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 28'%3E%3Crect width='88' height='28' rx='6' fill='%23F8CB46'/%3E%3Ctext x='44' y='19' font-family='sans-serif' font-weight='800' font-size='14' text-anchor='middle' fill='%23111827'%3Eblink%3Ctspan fill='%230C831F'%3Eit%3C/tspan%3E%3C/text%3E%3C/svg%3E",
 };
 
 function renderSiteLink(site, url) {

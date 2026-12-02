@@ -44,6 +44,7 @@ class Config:
     site_timeout_seconds: int
     telegram_bot_token: str
     telegram_chat_id: str
+    location_query: str = ""
     castings_csv_path: Path = BASE_DIR / "data" / "castings.csv"
 
 
@@ -51,7 +52,7 @@ def load_config(env_path: Path | None = None) -> Config:
     """Load configuration from .env and process environment."""
     load_dotenv(dotenv_path=env_path or (BASE_DIR / ".env"))
 
-    raw_sites = os.getenv("ENABLED_SITES", "firstcry,funcorp")
+    raw_sites = os.getenv("ENABLED_SITES", "firstcry,funcorp,blinkit")
     enabled_sites = [s.strip().lower() for s in raw_sites.split(",") if s.strip()]
 
     return Config(

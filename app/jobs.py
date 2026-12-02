@@ -60,6 +60,8 @@ class RefreshManager:
         """Start a background refresh run for `address`, or return its active run_id."""
         address_id = str(address["id"])
         pincode = str(address.get("pincode") or self.config.pincode)
+        address_line = str(address.get("address_line") or "").strip()
+        location_query = f"{address_line}, {pincode}".strip(", ") if address_line else pincode
 
         with self._lock:
             existing_run_id = self._active_by_address.get(address_id)
@@ -96,7 +98,7 @@ class RefreshManager:
             self._live_summaries[run_id] = initial_summary
             self._last_started_by_address[address_id] = time.monotonic()
 
-        run_config = replace(self.config, pincode=pincode)
+        run_config = replace(self.config, pincode=pincode, location_query=location_query)
         worker = threading.Thread(
             target=self._execute_run,
             args=(run_id, address_id, run_config),

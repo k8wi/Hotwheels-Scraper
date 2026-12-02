@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.config import Config
 from app.scrapers.base import BaseScraper
 from app.scrapers.bigbasket import BigBasketScraper
+from app.scrapers.blinkit import BlinkitScraper
 from app.scrapers.firstcry import FirstCryScraper
 from app.scrapers.funcorp import FunCorpScraper
 
@@ -12,6 +13,7 @@ _SCRAPER_REGISTRY: dict[str, type[BaseScraper]] = {
     "firstcry": FirstCryScraper,
     "bigbasket": BigBasketScraper,
     "funcorp": FunCorpScraper,
+    "blinkit": BlinkitScraper,
 }
 
 
