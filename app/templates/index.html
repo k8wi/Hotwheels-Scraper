@@ -13,10 +13,14 @@
     {% if not authenticated %}
       <section class="panel login-box">
         <h1>Hot Wheels Stock Monitor</h1>
-        <p class="last-updated">Enter your access token to continue.</p>
+        <p class="last-updated">Sign in with your username and password.</p>
+        {% if login_error %}
+          <div class="panel error-banner">{{ login_error }}</div>
+        {% endif %}
         <form method="post" action="/auth/login">
-          <input type="password" name="token" placeholder="Access token" required autofocus />
-          <button type="submit" class="btn btn-primary">Unlock</button>
+          <input type="text" name="username" placeholder="Username" value="{{ username }}" autocomplete="username" required autofocus />
+          <input type="password" name="password" placeholder="Password" autocomplete="current-password" required />
+          <button type="submit" class="btn btn-primary">Sign in</button>
         </form>
       </section>
     {% else %}
@@ -26,9 +30,10 @@
           <div class="last-updated" id="lastUpdated">Last updated: Loading...</div>
         </div>
         <div class="actions">
+          <span class="user-chip">{{ username }}</span>
           <button id="refreshBtn" class="btn btn-primary">Refresh</button>
           <form method="post" action="/auth/logout" style="margin:0;">
-            <button type="submit" class="btn" title="Lock">Lock</button>
+            <button type="submit" class="btn" title="Sign out">Sign out</button>
           </form>
         </div>
       </header>

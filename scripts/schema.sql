@@ -1,6 +1,15 @@
 -- Hot Wheels Stock Monitor: Supabase Postgres schema
 -- Run once in Supabase Dashboard -> SQL Editor.
 
+create extension if not exists pgcrypto;
+
+create table if not exists users (
+  id         uuid primary key default gen_random_uuid(),
+  username   text not null unique,
+  password   text not null,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists castings (
   id               bigserial primary key,
   name             text not null,
@@ -66,6 +75,7 @@ create index if not exists idx_events_created_at on events (created_at desc);
 create index if not exists idx_events_seen_created_at on events (seen, created_at desc);
 
 -- Lock down all tables with Row Level Security; accessed server-side only via service_role.
+alter table users enable row level security;
 alter table castings enable row level security;
 alter table products enable row level security;
 alter table events enable row level security;

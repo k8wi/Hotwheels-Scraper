@@ -14,10 +14,20 @@ class FakeDB:
     """Minimal in-memory stand-in for SupabaseDB."""
 
     def __init__(self) -> None:
+        self.users: dict[str, dict[str, Any]] = {
+            "k8wi": {
+                "id": "11111111-2222-3333-4444-555555555555",
+                "username": "k8wi",
+                "password": "my-db-password",
+            }
+        }
         self.runs: dict[int, dict[str, Any]] = {}
         self.next_run_id = 1
         self.marked_ids: list[int] | None = None
         self.mark_all_called = False
+
+    def get_user_by_username(self, username: str) -> dict[str, Any] | None:
+        return self.users.get(username)
 
     def get_latest_run(self) -> dict[str, Any] | None:
         if not self.runs:
@@ -95,7 +105,7 @@ def _make_client() -> tuple[TestClient, FakeDB]:
     return TestClient(app), fake_db
 
 
-def test_health_is_public_and_protected_routes_require_token() -> None:
+def test_health_is_public_and_protected_routes_require_auth() -> None:
     client, _ = _make_client()
     assert client.get("/health").status_code == 200
     assert client.get("/results").status_code == 401
@@ -116,15 +126,27 @@ def test_bearer_auth_results_and_mark_seen() -> None:
     assert fake_db.marked_ids == [10]
 
 
-def test_login_sets_cookie_and_renders_dashboard() -> None:
+def test_username_password_login_sets_signed_cookie() -> None:
     client, _ = _make_client()
     home_anon = client.get("/")
     assert home_anon.status_code == 200
-    assert "Enter your access token" in home_anon.text
+    assert "Sign in with your username and password" in home_anon.text
 
-    login_bad = client.post("/auth/login", data={"token": "wrong"})
+    login_bad = client.post("/auth/login", data={"username": "k8wi", "password": "wrong"})
     assert login_bad.status_code == 401
+    assert "Invalid username or password." in login_bad.text
 
-    login_ok = client.post("/auth/login", data={"token": "secret-token"}, follow_redirects=False)
+    login_ok = client.post(
+        "/auth/login",
+        data={"username": "k8wi", "password": "my-db-password"},
+        follow_redirects=False,
+    )
     assert login_ok.status_code == 303
-    assert "hw_access_token" in login_ok.cookies
+    assert "hw_session" in login_ok.cookies
+
+    dash = client.get("/", cookies=login_ok.cookies)
+    assert dash.status_code == 200
+    assert "k8wi" in dash.text
+
+    res = client.get("/results", cookies=login_ok.cookies)
+    assert res.status_code == 200

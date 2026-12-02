@@ -82,6 +82,19 @@ class SupabaseDB:
         self._request("GET", "runs", params={"select": "id", "limit": "1"})
         return True
 
+    def get_user_by_username(self, username: str) -> dict[str, Any] | None:
+        """Look up a user row by username from the users table."""
+        rows = self._request(
+            "GET",
+            "users",
+            params={
+                "select": "id,username,password",
+                "username": f"eq.{username}",
+                "limit": "1",
+            },
+        )
+        return rows[0] if rows else None
+
     def list_castings(self) -> list[Casting]:
         """Fetch all castings from the DB for title classification."""
         rows = self._request(

@@ -132,7 +132,7 @@ h1 {
   align-items: center;
 }
 
-select, input[type="password"], input[type="search"] {
+select, input[type="text"], input[type="password"], input[type="search"] {
   min-height: 44px;
   background: var(--panel-2);
   color: var(--text);
@@ -294,6 +294,14 @@ details.fantasy-group summary {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.user-chip {
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 
 .hidden { display: none !important; }

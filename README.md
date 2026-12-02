@@ -29,10 +29,15 @@ hotwheels-monitor/
 
 ## Setup
 
-### 1. Create Supabase tables
+### 1. Create Supabase tables and add a user
 1. Open your Supabase project → **SQL Editor**.
 2. Paste and run [`scripts/schema.sql`](scripts/schema.sql).
-   - All tables (`castings`, `products`, `events`, `runs`, `site_status`, `site_sessions`) have Row Level Security enabled and are accessed strictly server-side using `SUPABASE_SERVICE_ROLE_KEY`.
+   - All tables (`users`, `castings`, `products`, `events`, `runs`, `site_status`, `site_sessions`) have Row Level Security enabled and are accessed strictly server-side using `SUPABASE_SERVICE_ROLE_KEY`.
+3. Add a login user directly in Supabase SQL Editor (or Table Editor → `users`):
+   ```sql
+   insert into users (username, password)
+   values ('yourname', 'yourpassword');
+   ```
    - Note: Supabase Free Tier projects can pause after inactivity. If the app reports `Supabase unreachable`, open the Supabase dashboard to unpause the project.
 
 ### 2. Import the castings knowledge base
@@ -45,7 +50,7 @@ cd c:\Users\k8wi\Apps\hotwheels-monitor
 ```powershell
 .\venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8000
 ```
-Open `http://localhost:8000`, enter your `ACCESS_TOKEN` from `.env`, and tap **Refresh**.
+Open `http://localhost:8000`, sign in with the username & password you added to `users`, and tap **Refresh**.
 
 ### 4. Run tests
 ```powershell
@@ -59,6 +64,6 @@ Open `http://localhost:8000`, enter your `ACCESS_TOKEN` from `.env`, and tap **R
 3. Set the secret env vars in Render Dashboard:
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
-   - `ACCESS_TOKEN`
+   - `ACCESS_TOKEN` (used as the session signing secret & optional API bearer token)
    - Optional: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
-4. Open the Render URL on your phone, unlock with `ACCESS_TOKEN`, and use **Add to Home Screen** (PWA manifest included).
+4. Open the Render URL on your phone, sign in with your DB `users` credentials, and use **Add to Home Screen** (PWA manifest included).
