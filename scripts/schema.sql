@@ -1,5 +1,5 @@
 -- Hot Wheels Stock Monitor: Supabase Postgres schema
--- Run in Supabase Dashboard -> SQL Editor.
+-- Safe to run on both a fresh database and an existing v1 schema.
 
 create extension if not exists pgcrypto;
 
@@ -51,6 +51,19 @@ create table if not exists products (
   unique (address_id, site, product_id)
 );
 
+-- Upgrade path if products existed before address_id was added:
+alter table products add column if not exists address_id uuid references addresses(id) on delete cascade;
+alter table products drop constraint if exists products_site_product_id_key;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'products_address_id_site_product_id_key'
+  ) then
+    alter table products
+      add constraint products_address_id_site_product_id_key unique (address_id, site, product_id);
+  end if;
+end $$;
+
 create table if not exists events (
   id          bigserial primary key,
   product_id  bigint not null references products(id) on delete cascade,
@@ -69,6 +82,23 @@ create table if not exists runs (
   status      text not null default 'running',     -- running, done, failed
   summary     jsonb                                -- per-site counts and errors
 );
+
+-- Upgrade path if runs existed before address_id was added:
+alter table runs add column if not exists address_id uuid references addresses(id) on delete cascade;
+
+-- Upgrade path if site_status existed without address_id (transient status table):
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'site_status'
+  ) and not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'site_status' and column_name = 'address_id'
+  ) then
+    drop table site_status;
+  end if;
+end $$;
 
 create table if not exists site_status (
   address_id           uuid not null references addresses(id) on delete cascade,
