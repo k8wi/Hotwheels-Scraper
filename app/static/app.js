@@ -61,6 +61,19 @@ function showError(msg) {
   errorBox.classList.remove("hidden");
 }
 
+const SITE_LOGOS = {
+  firstcry: "https://cdn.fcglcdn.com/brainbees/images/n/fc_logo.png",
+};
+
+function renderSiteLink(site, url) {
+  const key = String(site || "").toLowerCase();
+  const logoUrl = SITE_LOGOS[key];
+  if (logoUrl) {
+    return `<a class="site-logo-btn" href="${esc(url)}" target="_blank" rel="noopener" title="Open on ${esc(site)}" aria-label="Open on ${esc(site)}"><img src="${logoUrl}" alt="${esc(site)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(site)}'))" /></a>`;
+  }
+  return `<a class="btn btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${esc(site || "Open")}</a>`;
+}
+
 function renderCard(p, extraBadgeHtml = "") {
   const thumbHtml = p.image_url
     ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" />`
@@ -71,7 +84,6 @@ function renderCard(p, extraBadgeHtml = "") {
       <div class="thumb">
         ${thumbHtml}
         <div class="thumb-badges">
-          <span class="badge badge-site">${esc(p.site)}</span>
           ${tierBadge(Number(p.tier || 2))}
           ${extraBadgeHtml}
           ${stockBadge}
@@ -81,7 +93,7 @@ function renderCard(p, extraBadgeHtml = "") {
         <div class="item-title" title="${esc(p.name)}">${esc(p.name)}</div>
         <div class="item-meta">
           <span class="price">${formatPrice(p.price)}</span>
-          <a class="btn btn-sm" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>
+          ${renderSiteLink(p.site, p.url)}
         </div>
       </div>
     </article>

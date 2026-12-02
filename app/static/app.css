@@ -298,6 +298,27 @@ input[type="search"] {
   border-radius: 7px;
 }
 
+.site-logo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border-radius: 7px;
+  padding: 3px 7px;
+  height: 28px;
+  text-decoration: none;
+  color: #0f172a;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.site-logo-btn img {
+  height: 18px;
+  width: auto;
+  display: block;
+}
+
 details.fantasy-group {
   margin-top: 10px;
 }
