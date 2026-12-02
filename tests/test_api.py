@@ -233,3 +233,45 @@ def test_user_login_address_crud_and_cross_user_isolation() -> None:
 
     # Can delete own new address
     assert client.delete(f"/addresses/{new_id}", cookies=cookies).status_code == 200
+
+
+def test_stale_running_run_auto_recovers_and_timeout_does_not_deadlock(monkeypatch) -> None:
+    import time
+    from app.jobs import RefreshManager
+
+    client, fake_db = _make_client()
+    addr_id = "aaaa1111-1111-1111-1111-111111111111"
+    # Simulate a run orphaned by a previous server crash/OOM 5 minutes ago.
+    fake_db.runs[99] = {
+        "id": 99,
+        "address_id": addr_id,
+        "status": "running",
+        "started_at": "2020-01-01T00:00:00Z",
+        "summary": {"sites": {"bigbasket": {"status": "running", "message": "Scraping bigbasket..."}}},
+    }
+
+    headers = {"Authorization": "Bearer secret-token"}
+    res = client.get(f"/results?address_id={addr_id}", headers=headers)
+    assert res.status_code == 200
+    latest = res.json()["latest_run"]
+    assert latest["status"] == "failed"
+    assert latest["summary"]["sites"]["bigbasket"]["status"] == "failed"
+
+    # Also verify _run_scraper_with_timeout does not block in ThreadPoolExecutor shutdown
+    class HangingScraper:
+        max_attempts = 1
+        def search_with_retries(self, query, on_progress=None):
+            time.sleep(5.0)
+            return []
+
+    monkeypatch.setattr("app.jobs.build_scraper", lambda site, cfg: HangingScraper())
+    cfg = client.app.state.config
+    fast_cfg = Config(**{**cfg.__dict__, "site_timeout_seconds": 0.2})  # type: ignore[arg-type]
+    mgr = RefreshManager(fast_cfg, fake_db)  # type: ignore[arg-type]
+    t0 = time.monotonic()
+    try:
+        mgr._run_scraper_with_timeout(1, "bigbasket", fast_cfg)
+        assert False, "Expected TimeoutError"
+    except TimeoutError:
+        pass
+    assert (time.monotonic() - t0) < 1.5

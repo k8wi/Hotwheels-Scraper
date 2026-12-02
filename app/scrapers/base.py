@@ -100,15 +100,19 @@ class BaseScraper(ABC):
             try:
                 return fn(page, context)
             finally:
-                page.close()
-                context.close()
-                browser.close()
+                for closer in (page.close, context.close, browser.close):
+                    try:
+                        closer()
+                    except Exception:  # noqa: BLE001
+                        pass
 
     def _launch_browser(self, pw: Playwright) -> Browser:
         launch_args = [
             "--disable-blink-features=AutomationControlled",
             "--no-sandbox",
             "--disable-dev-shm-usage",
+            "--disable-gpu",
+            "--disable-extensions",
         ]
         try:
             return pw.chromium.launch(headless=self.config.headless, args=launch_args)

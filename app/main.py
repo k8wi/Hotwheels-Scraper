@@ -297,6 +297,7 @@ def create_app(
                 "site_statuses": [],
             }
         data = database.get_results(str(addr["id"]))
+        data["latest_run"] = manager.reconcile_stale_run(data.get("latest_run"))
         data["addresses"] = addresses
         return data
 

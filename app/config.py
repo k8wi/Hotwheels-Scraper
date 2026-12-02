@@ -51,7 +51,7 @@ def load_config(env_path: Path | None = None) -> Config:
     """Load configuration from .env and process environment."""
     load_dotenv(dotenv_path=env_path or (BASE_DIR / ".env"))
 
-    raw_sites = os.getenv("ENABLED_SITES", "firstcry,bigbasket,funcorp")
+    raw_sites = os.getenv("ENABLED_SITES", "firstcry,funcorp,bigbasket")
     enabled_sites = [s.strip().lower() for s in raw_sites.split(",") if s.strip()]
 
     return Config(

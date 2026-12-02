@@ -280,8 +280,18 @@ function startPolling(runId) {
   if (pollTimer) clearInterval(pollTimer);
   refreshBtn.disabled = true;
   refreshBtn.textContent = "Refreshing...";
+  let pollAttempts = 0;
 
   const pollOnce = async () => {
+    pollAttempts += 1;
+    if (pollAttempts > 75) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "Refresh";
+      showError("Refresh is taking longer than expected. Tap Refresh to check again.");
+      return;
+    }
     try {
       const resp = await fetch(`/status/${runId}`);
       if (!resp.ok) return;

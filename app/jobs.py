@@ -106,6 +106,46 @@ class RefreshManager:
         worker.start()
         return run_id, False
 
+    def is_run_active(self, run_id: int) -> bool:
+        with self._lock:
+            addr_id = self._run_address_map.get(run_id)
+            return addr_id is not None and self._active_by_address.get(addr_id) == run_id
+
+    def reconcile_stale_run(self, row: dict[str, Any] | None, stale_after_seconds: int = 20) -> dict[str, Any] | None:
+        """Mark an orphaned DB 'running' row as failed if no worker owns it anymore."""
+        if not row or row.get("status") != "running":
+            return row
+        run_id = int(row["id"])
+        if self.is_run_active(run_id):
+            return row
+
+        started_dt = _parse_iso(row.get("started_at"))
+        if started_dt is not None:
+            age = (datetime.now(timezone.utc) - started_dt).total_seconds()
+            if age < stale_after_seconds:
+                return row
+
+        summary = dict(row.get("summary") or {})
+        sites = dict(summary.get("sites") or {})
+        for site_name, info in list(sites.items()):
+            if isinstance(info, dict) and info.get("status") in ("running", "pending"):
+                info = dict(info)
+                info["status"] = "failed"
+                info["message"] = "Interrupted (worker timed out or restarted)"
+                sites[site_name] = info
+        summary["sites"] = sites
+
+        try:
+            self.db.update_run(run_id=run_id, status="failed", summary=summary, finished=True)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Failed to mark stale run %s as failed: %s", run_id, exc)
+
+        updated = dict(row)
+        updated["status"] = "failed"
+        updated["summary"] = summary
+        updated["finished_at"] = _utc_now_iso()
+        return updated
+
     def get_status(self, run_id: int) -> dict[str, Any] | None:
         """Return live in-memory status for an active run, or persisted DB run."""
         with self._lock:
@@ -124,7 +164,7 @@ class RefreshManager:
         row = self.db.get_run(run_id)
         if row is None and live is not None:
             return {"id": run_id, "address_id": addr_id, "status": "done", "summary": live}
-        return row
+        return self.reconcile_stale_run(row)
 
     def _update_site_progress(
         self,
@@ -174,7 +214,6 @@ class RefreshManager:
         run_config: Config,
     ) -> list[Product]:
         scraper = build_scraper(site, run_config)
-        scraper.max_attempts = 3
 
         def _on_progress(items: list[Product], msg: str) -> None:
             self._update_site_progress(
@@ -186,9 +225,18 @@ class RefreshManager:
                 flush_db=False,
             )
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(scraper.search_with_retries, run_config.search_query, _on_progress)
+        # Do NOT use `with ThreadPoolExecutor` here: __exit__ calls shutdown(wait=True),
+        # which deadlocks forever if a timed-out Playwright call is stuck in the worker thread.
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        future = pool.submit(scraper.search_with_retries, run_config.search_query, _on_progress)
+        try:
             return future.result(timeout=run_config.site_timeout_seconds)
+        except concurrent.futures.TimeoutError as exc:
+            raise TimeoutError(
+                f"{site} timed out after {run_config.site_timeout_seconds}s"
+            ) from exc
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
     def _execute_run(self, run_id: int, address_id: str, run_config: Config) -> None:
         overall_ok = False

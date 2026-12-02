@@ -16,7 +16,7 @@ services:
       - key: PINCODE
         value: "560043"
       - key: ENABLED_SITES
-        value: firstcry,bigbasket,funcorp
+        value: firstcry,funcorp,bigbasket
       - key: HEADLESS
         value: "true"
       - key: ALERT_ON_PRICE_DROP
