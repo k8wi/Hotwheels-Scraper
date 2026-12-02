@@ -21,9 +21,9 @@ SEARCH_URL_TEMPLATE = "https://www.bigbasket.com/ps/?q={query}"
 API_ENDPOINT_MARKER = "listing-svc/v2/products"
 
 SELECTORS = {
-    "location_trigger": 'button:has-text("Select Location"), [data-qa="location-picker"], header button:has-text("Delivery")',
+    "location_trigger": 'button:has-text("Select Location")',
     "location_input": 'input[placeholder*="Search for area" i], input[placeholder*="pincode" i]',
-    "location_option": 'ul li button, [class*="Address"] li, [role="option"]',
+    "location_option": 'li:has-text("{pincode}"), ul li button, [role="option"]',
     "product_card": 'li:has(a[href*="/pd/"]), div[class*="SKUDeck"]:has(a[href*="/pd/"])',
     "title_link": 'a[href*="/pd/"]',
     "image": "img",
@@ -125,6 +125,7 @@ class BigBasketScraper(BaseScraper):
 
     site_name = "bigbasket"
     requires_auth = False
+    max_attempts = 3
 
     def search(
         self,
@@ -139,24 +140,44 @@ class BigBasketScraper(BaseScraper):
             lambda page, ctx: self._scrape_search(page, ctx, query, on_progress=on_progress)
         )
 
-    def _apply_pincode(self, page: Page, pincode: str) -> None:
+    def _apply_pincode(self, page: Page, pincode: str, on_select: Any = None) -> bool:
+        """Click the visible desktop location button and pick the matching pincode option."""
         if not pincode:
-            return
+            return False
         try:
-            trigger = page.locator(SELECTORS["location_trigger"]).first
-            if trigger.is_visible(timeout=4_000):
-                trigger.click()
-                inp = page.locator(SELECTORS["location_input"]).first
-                inp.wait_for(state="visible", timeout=5_000)
+            locs = page.locator(SELECTORS["location_trigger"])
+            count = locs.count()
+            for idx in range(count - 1, -1, -1):
+                btn = locs.nth(idx)
+                box = btn.bounding_box()
+                if not box or box["width"] <= 0 or box["height"] <= 0:
+                    continue
+                try:
+                    btn.click(timeout=3_000)
+                except Exception:  # noqa: BLE001
+                    continue
+
+                page.wait_for_timeout(1_000)
+                inp = page.locator(SELECTORS["location_input"]).last
+                if not inp.is_visible(timeout=3_000):
+                    continue
                 inp.fill(pincode)
-                human_delay(1.0, 1.8)
-                option = page.locator(SELECTORS["location_option"]).first
-                if option.is_visible(timeout=4_000):
-                    option.click()
-                    human_delay(1.0, 1.8)
+                page.wait_for_timeout(2_000)
+
+                opt = page.locator(f'li:has-text("{pincode}")').first
+                if not opt.is_visible(timeout=3_000):
+                    opt = page.locator('ul li button, [role="option"]').first
+                if opt.is_visible(timeout=2_000):
+                    if on_select is not None:
+                        on_select()
+                    opt.click(timeout=3_000)
+                    page.wait_for_timeout(4_500)
                     logger.info("[bigbasket] Applied pincode %s via UI", pincode)
+                    return True
+                break
         except Exception as exc:  # noqa: BLE001
             logger.debug("[bigbasket] Could not apply pincode via UI (%s); continuing", exc)
+        return False
 
     def _scrape_search(
         self,
@@ -184,34 +205,61 @@ class BigBasketScraper(BaseScraper):
 
         page.on("response", _handle_response)
 
-        if self.config.pincode:
-            _emit(f"Setting BigBasket pincode {self.config.pincode}...")
-            page.goto(BIGBASKET_ORIGIN, wait_until="domcontentloaded", timeout=35_000)
-            human_delay(1.0, 2.0)
-            self._apply_pincode(page, self.config.pincode)
+        # Warm up on homepage so Akamai sensor scripts finish evaluating before API calls.
+        _emit("Warming BigBasket session...")
+        page.goto(BIGBASKET_ORIGIN, wait_until="load", timeout=30_000)
+        page.mouse.move(320, 280)
+        page.wait_for_timeout(700)
+        page.mouse.move(540, 410)
+        page.mouse.wheel(0, 250)
+        page.wait_for_timeout(3_500)
 
         target_url = SEARCH_URL_TEMPLATE.format(query=quote_plus(query))
         _emit("Opening BigBasket search page...")
-        page.goto(target_url, wait_until="domcontentloaded", timeout=40_000)
-        human_delay(2.0, 3.0)
+        page.goto(target_url, wait_until="domcontentloaded", timeout=35_000)
+        page.wait_for_timeout(4_500)
+
+        if not api_products:
+            # Fail fast so search_with_retries gets a fresh browser/Akamai session.
+            dom_items = self._extract_dom_fallback(page)
+            if dom_items:
+                api_products.extend(dom_items)
+            else:
+                raise RuntimeError("BigBasket returned 0 products on search (likely Akamai 403)")
+
+        if self.config.pincode:
+            current_pin = next(
+                (c["value"] for c in context.cookies() if c["name"] == "_bb_pin_code"),
+                "",
+            )
+            if current_pin != self.config.pincode:
+                _emit(f"Setting BigBasket pincode {self.config.pincode}...")
+                pre_pincode_items = list(api_products)
+                applied = self._apply_pincode(
+                    page,
+                    self.config.pincode,
+                    on_select=api_products.clear,
+                )
+                if applied and not api_products and pre_pincode_items:
+                    api_products.extend(pre_pincode_items)
 
         for page_idx in range(2, self.config.max_pages + 1):
             prev = len(api_products)
             page.evaluate("window.scrollTo(0, document.body.scrollHeight * 0.85)")
-            human_delay(1.8, 2.8)
+            human_delay(1.8, 2.5)
             if len(api_products) == prev:
                 page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-                human_delay(1.5, 2.2)
+                human_delay(1.5, 2.0)
             _emit(f"Scrolled page {page_idx}/{self.config.max_pages} ({len(api_products)} items)")
 
         if not api_products:
-            # Fallback to DOM extraction if API response wasn't intercepted
             dom_items = self._extract_dom_fallback(page)
             if dom_items:
                 return dom_items
             raise RuntimeError("BigBasket returned 0 products (may be blocked or unserviceable)")
 
         deduped = {p.product_id: p for p in api_products}
+        logger.info("[bigbasket] Extracted %d unique products", len(deduped))
         return list(deduped.values())
 
     def _extract_dom_fallback(self, page: Page) -> list[Product]:

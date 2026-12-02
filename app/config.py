@@ -66,7 +66,7 @@ def load_config(env_path: Path | None = None) -> Config:
         car_only_filter=_parse_bool(os.getenv("CAR_ONLY_FILTER"), default=True),
         max_pages=max(1, _parse_int(os.getenv("MAX_PAGES"), default=3)),
         refresh_cooldown_seconds=max(0, _parse_int(os.getenv("REFRESH_COOLDOWN_SECONDS"), default=60)),
-        site_timeout_seconds=max(15, _parse_int(os.getenv("SITE_TIMEOUT_SECONDS"), default=60)),
+        site_timeout_seconds=max(15, _parse_int(os.getenv("SITE_TIMEOUT_SECONDS"), default=90)),
         telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_chat_id=os.getenv("TELEGRAM_CHAT_ID", "").strip(),
     )

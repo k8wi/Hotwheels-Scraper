@@ -28,7 +28,7 @@ services:
       - key: REFRESH_COOLDOWN_SECONDS
         value: "60"
       - key: SITE_TIMEOUT_SECONDS
-        value: "60"
+        value: "90"
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID

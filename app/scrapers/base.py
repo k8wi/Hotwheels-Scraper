@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import random
+import sys
 import time
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Callable
@@ -128,8 +129,18 @@ class BaseScraper(ABC):
         browser: Browser,
         storage_state_dict: dict[str, Any] | None,
     ) -> BrowserContext:
+        platform_token = (
+            "Windows NT 10.0; Win64; x64"
+            if sys.platform.startswith("win")
+            else "X11; Linux x86_64"
+        )
+        matched_ua = (
+            f"Mozilla/5.0 ({platform_token}) "
+            f"AppleWebKit/537.36 (KHTML, like Gecko) "
+            f"Chrome/{browser.version} Safari/537.36"
+        )
         kwargs: dict[str, Any] = {
-            "user_agent": DEFAULT_USER_AGENT,
+            "user_agent": matched_ua,
             "viewport": {"width": 1366, "height": 768},
             "locale": "en-IN",
             "timezone_id": "Asia/Kolkata",
