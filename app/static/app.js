@@ -9,6 +9,14 @@ const eventsList = document.getElementById("eventsList");
 const markSeenBtn = document.getElementById("markSeenBtn");
 const catalogSection = document.getElementById("catalogSection");
 
+const addressSelect = document.getElementById("addressSelect");
+const toggleAddAddrBtn = document.getElementById("toggleAddAddrBtn");
+const deleteAddrBtn = document.getElementById("deleteAddrBtn");
+const addAddrForm = document.getElementById("addAddrForm");
+const addrLabel = document.getElementById("addrLabel");
+const addrPincode = document.getElementById("addrPincode");
+const addrLine = document.getElementById("addrLine");
+
 const searchInput = document.getElementById("searchInput");
 const siteFilter = document.getElementById("siteFilter");
 const tierFilter = document.getElementById("tierFilter");
@@ -17,6 +25,7 @@ const under200Only = document.getElementById("under200Only");
 
 let cachedData = null;
 let pollTimer = null;
+let selectedAddressId = localStorage.getItem("hw_selected_address_id") || "";
 
 function esc(str) {
   return String(str ?? "")
@@ -101,6 +110,27 @@ function renderCard(p, extraBadgeHtml = "") {
   `;
 }
 
+function renderAddresses(addresses, activeId) {
+  if (!addresses || addresses.length === 0) {
+    addressSelect.innerHTML = '<option value="">No addresses yet — add one</option>';
+    selectedAddressId = "";
+    localStorage.removeItem("hw_selected_address_id");
+    deleteAddrBtn.classList.add("hidden");
+    addAddrForm.classList.remove("hidden");
+    refreshBtn.disabled = true;
+    return;
+  }
+
+  addressSelect.innerHTML = addresses
+    .map(a => `<option value="${esc(a.id)}">${esc(a.label)} (${esc(a.pincode)})</option>`)
+    .join("");
+  selectedAddressId = activeId || addresses[0].id;
+  addressSelect.value = selectedAddressId;
+  localStorage.setItem("hw_selected_address_id", selectedAddressId);
+  deleteAddrBtn.classList.remove("hidden");
+  if (!pollTimer) refreshBtn.disabled = false;
+}
+
 function renderProgress(summary) {
   const sites = (summary && summary.sites) || {};
   const entries = Object.entries(sites);
@@ -121,6 +151,16 @@ function renderProgress(summary) {
 
 function renderResults() {
   if (!cachedData) return;
+
+  renderAddresses(cachedData.addresses || [], cachedData.address_id);
+
+  if (!cachedData.address_id) {
+    lastUpdatedEl.textContent = "Add a delivery address (pincode) to begin";
+    warningsBox.classList.add("hidden");
+    eventsSection.classList.add("hidden");
+    catalogSection.innerHTML = '<div class="panel">Add your delivery pincode above, then tap <strong>Refresh</strong>.</div>';
+    return;
+  }
 
   const latestRun = cachedData.latest_run;
   lastUpdatedEl.textContent = `Last updated: ${formatTime(latestRun && (latestRun.finished_at || latestRun.started_at))}`;
@@ -150,7 +190,6 @@ function renderResults() {
     return true;
   }
 
-  // Events (New / Back in stock)
   const events = (cachedData.events || []).filter(ev => {
     const p = ev.products;
     return p && matchesFilters(p);
@@ -165,10 +204,9 @@ function renderResults() {
     eventsList.innerHTML = "";
   }
 
-  // Catalog grouped by site, Tier 3 collapsed
   const products = (cachedData.products || []).filter(matchesFilters);
   if (products.length === 0) {
-    catalogSection.innerHTML = '<div class="panel">No items yet. Tap <strong>Refresh</strong> to scan sites.</div>';
+    catalogSection.innerHTML = '<div class="panel">No items yet for this address. Tap <strong>Refresh</strong> to scan sites.</div>';
     return;
   }
 
@@ -200,15 +238,21 @@ function renderResults() {
     .join("");
 }
 
-async function fetchResults() {
+async function fetchResults(addrId = selectedAddressId) {
   showError("");
-  const resp = await fetch("/results");
+  const query = addrId ? `?address_id=${encodeURIComponent(addrId)}` : "";
+  const resp = await fetch(`/results${query}`);
   if (resp.status === 401) {
     window.location.reload();
     return;
   }
   const data = await resp.json();
   if (!resp.ok) {
+    if (resp.status === 404 && addrId) {
+      selectedAddressId = "";
+      localStorage.removeItem("hw_selected_address_id");
+      return fetchResults("");
+    }
     showError(data.detail || "Failed to load results.");
     return;
   }
@@ -235,7 +279,7 @@ function startPolling(runId) {
         pollTimer = null;
         refreshBtn.disabled = false;
         refreshBtn.textContent = "Refresh";
-        await fetchResults();
+        await fetchResults(selectedAddressId);
       }
     } catch (_) {}
   };
@@ -244,12 +288,71 @@ function startPolling(runId) {
   pollTimer = setInterval(pollOnce, 2500);
 }
 
+addressSelect?.addEventListener("change", () => {
+  selectedAddressId = addressSelect.value;
+  if (selectedAddressId) {
+    localStorage.setItem("hw_selected_address_id", selectedAddressId);
+  }
+  fetchResults(selectedAddressId);
+});
+
+toggleAddAddrBtn?.addEventListener("click", () => {
+  addAddrForm.classList.toggle("hidden");
+});
+
+addAddrForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  showError("");
+  const resp = await fetch("/addresses", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      label: addrLabel.value.trim(),
+      pincode: addrPincode.value.trim(),
+      address_line: addrLine.value.trim() || null,
+    }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) {
+    showError(data.detail || "Could not save address.");
+    return;
+  }
+  addrLabel.value = "";
+  addrPincode.value = "";
+  addrLine.value = "";
+  addAddrForm.classList.add("hidden");
+  selectedAddressId = data.address.id;
+  localStorage.setItem("hw_selected_address_id", selectedAddressId);
+  await fetchResults(selectedAddressId);
+});
+
+deleteAddrBtn?.addEventListener("click", async () => {
+  if (!selectedAddressId) return;
+  if (!confirm("Delete this address and its scraped history?")) return;
+  const resp = await fetch(`/addresses/${encodeURIComponent(selectedAddressId)}`, {
+    method: "DELETE",
+  });
+  if (resp.ok) {
+    selectedAddressId = "";
+    localStorage.removeItem("hw_selected_address_id");
+    await fetchResults("");
+  }
+});
+
 refreshBtn?.addEventListener("click", async () => {
+  if (!selectedAddressId) {
+    showError("Please add an address first.");
+    return;
+  }
   showError("");
   refreshBtn.disabled = true;
   refreshBtn.textContent = "Starting...";
   try {
-    const resp = await fetch("/refresh", { method: "POST" });
+    const resp = await fetch("/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address_id: selectedAddressId }),
+    });
     const data = await resp.json();
     if (!resp.ok) {
       showError(data.detail || "Refresh could not start.");
@@ -266,13 +369,14 @@ refreshBtn?.addEventListener("click", async () => {
 });
 
 markSeenBtn?.addEventListener("click", async () => {
+  if (!selectedAddressId) return;
   const resp = await fetch("/events/mark-seen", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({}),
+    body: JSON.stringify({ address_id: selectedAddressId }),
   });
   if (resp.ok) {
-    await fetchResults();
+    await fetchResults(selectedAddressId);
   }
 });
 
@@ -283,5 +387,5 @@ inStockOnly?.addEventListener("change", renderResults);
 under200Only?.addEventListener("change", renderResults);
 
 if (refreshBtn) {
-  fetchResults();
+  fetchResults(selectedAddressId);
 }

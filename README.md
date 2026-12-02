@@ -32,12 +32,15 @@ hotwheels-monitor/
 ### 1. Create Supabase tables and add a user
 1. Open your Supabase project → **SQL Editor**.
 2. Paste and run [`scripts/schema.sql`](scripts/schema.sql).
-   - All tables (`users`, `castings`, `products`, `events`, `runs`, `site_status`, `site_sessions`) have Row Level Security enabled and are accessed strictly server-side using `SUPABASE_SERVICE_ROLE_KEY`.
+   - All tables (`users`, `addresses`, `castings`, `products`, `events`, `runs`, `site_status`, `site_sessions`) have Row Level Security enabled and are accessed strictly server-side using `SUPABASE_SERVICE_ROLE_KEY`.
+   - `products`, `runs`, `events`, and `site_status` are scoped per `address_id`, so different users/pincodes never overwrite each other.
+   - Automatic pruning runs after each refresh (finished runs > 14 days, seen events > 30 days, stale OOS products > 60 days) to keep DB usage small.
 3. Add a login user directly in Supabase SQL Editor (or Table Editor → `users`):
    ```sql
    insert into users (username, password)
    values ('yourname', 'yourpassword');
    ```
+   After signing in on the web UI, add your delivery pincode(s) (e.g. `Home` / `560043`) from the address bar.
    - Note: Supabase Free Tier projects can pause after inactivity. If the app reports `Supabase unreachable`, open the Supabase dashboard to unpause the project.
 
 ### 2. Import the castings knowledge base

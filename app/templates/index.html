@@ -41,6 +41,22 @@
       <div id="errorBox" class="panel error-banner hidden"></div>
       <div id="warningsBox" class="panel warn-banner hidden"></div>
 
+      <section class="panel address-bar">
+        <div class="address-row">
+          <select id="addressSelect" aria-label="Delivery address">
+            <option value="">No addresses yet</option>
+          </select>
+          <button type="button" id="toggleAddAddrBtn" class="btn btn-sm">+ Address</button>
+          <button type="button" id="deleteAddrBtn" class="btn btn-sm hidden" title="Delete selected address">Delete</button>
+        </div>
+        <form id="addAddrForm" class="address-form hidden">
+          <input type="text" id="addrLabel" placeholder="Label (e.g. Home)" required />
+          <input type="text" id="addrPincode" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="Pincode (6 digits)" required />
+          <input type="text" id="addrLine" placeholder="Area / street (optional)" />
+          <button type="submit" class="btn btn-primary btn-sm">Save Address</button>
+        </form>
+      </section>
+
       <section id="progressPanel" class="panel hidden">
         <strong>Refresh progress</strong>
         <div id="progressList"></div>

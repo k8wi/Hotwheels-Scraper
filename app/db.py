@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import requests
@@ -16,6 +16,10 @@ class DatabaseError(RuntimeError):
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _days_ago_iso(days: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
 
 
 class SupabaseDB:
@@ -95,6 +99,75 @@ class SupabaseDB:
         )
         return rows[0] if rows else None
 
+    def list_addresses(self, user_id: str) -> list[dict[str, Any]]:
+        """List saved addresses for a user, default first then oldest."""
+        return (
+            self._request(
+                "GET",
+                "addresses",
+                params={
+                    "select": "id,user_id,label,pincode,address_line,is_default,created_at",
+                    "user_id": f"eq.{user_id}",
+                    "order": "is_default.desc,created_at.asc",
+                },
+            )
+            or []
+        )
+
+    def get_address(self, address_id: str) -> dict[str, Any] | None:
+        rows = self._request(
+            "GET",
+            "addresses",
+            params={
+                "select": "id,user_id,label,pincode,address_line,is_default,created_at",
+                "id": f"eq.{address_id}",
+                "limit": "1",
+            },
+        )
+        return rows[0] if rows else None
+
+    def create_address(
+        self,
+        user_id: str,
+        label: str,
+        pincode: str,
+        address_line: str | None = None,
+        is_default: bool = False,
+    ) -> dict[str, Any]:
+        """Insert a new address linked to user_id."""
+        existing = self.list_addresses(user_id)
+        make_default = is_default or len(existing) == 0
+        if make_default and existing:
+            self._request(
+                "PATCH",
+                "addresses",
+                params={"user_id": f"eq.{user_id}"},
+                json_body={"is_default": False},
+            )
+        rows = self._request(
+            "POST",
+            "addresses",
+            json_body={
+                "user_id": user_id,
+                "label": label,
+                "pincode": pincode,
+                "address_line": address_line or None,
+                "is_default": make_default,
+            },
+            prefer="return=representation",
+        )
+        return rows[0]
+
+    def delete_address(self, address_id: str, user_id: str) -> bool:
+        """Delete an address owned by user_id (cascades products, events, runs)."""
+        rows = self._request(
+            "DELETE",
+            "addresses",
+            params={"id": f"eq.{address_id}", "user_id": f"eq.{user_id}"},
+            prefer="return=representation",
+        )
+        return bool(rows)
+
     def list_castings(self) -> list[Casting]:
         """Fetch all castings from the DB for title classification."""
         rows = self._request(
@@ -133,13 +206,14 @@ class SupabaseDB:
             or []
         )
 
-    def get_products_by_site(self, site: str) -> dict[str, dict[str, Any]]:
-        """Fetch existing products for one site, keyed by external product_id."""
+    def get_products_by_site(self, address_id: str, site: str) -> dict[str, dict[str, Any]]:
+        """Fetch existing products for one address and site, keyed by external product_id."""
         rows = self._request(
             "GET",
             "products",
             params={
-                "select": "id,site,product_id,name,url,price,image_url,in_stock,casting_id,tier,last_in_stock_at",
+                "select": "id,address_id,site,product_id,name,url,price,image_url,in_stock,casting_id,tier,last_in_stock_at",
+                "address_id": f"eq.{address_id}",
                 "site": f"eq.{site}",
                 "limit": "5000",
             },
@@ -147,14 +221,14 @@ class SupabaseDB:
         return {row["product_id"]: row for row in (rows or [])}
 
     def upsert_products(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Bulk upsert products by (site, product_id) and return DB rows with IDs."""
+        """Bulk upsert products by (address_id, site, product_id) and return DB rows with IDs."""
         if not rows:
             return []
         return (
             self._request(
                 "POST",
                 "products",
-                params={"on_conflict": "site,product_id"},
+                params={"on_conflict": "address_id,site,product_id"},
                 json_body=rows,
                 prefer="resolution=merge-duplicates,return=representation",
             )
@@ -175,12 +249,12 @@ class SupabaseDB:
             or []
         )
 
-    def create_run(self, summary: dict[str, Any]) -> dict[str, Any]:
-        """Insert a new 'running' row into runs and return it."""
+    def create_run(self, address_id: str, summary: dict[str, Any]) -> dict[str, Any]:
+        """Insert a new 'running' row into runs for an address and return it."""
         rows = self._request(
             "POST",
             "runs",
-            json_body={"status": "running", "summary": summary},
+            json_body={"address_id": address_id, "status": "running", "summary": summary},
             prefer="return=representation",
         )
         return rows[0]
@@ -208,51 +282,46 @@ class SupabaseDB:
         rows = self._request(
             "GET",
             "runs",
-            params={"select": "id,started_at,finished_at,status,summary", "id": f"eq.{run_id}"},
+            params={
+                "select": "id,address_id,started_at,finished_at,status,summary",
+                "id": f"eq.{run_id}",
+            },
         )
         return rows[0] if rows else None
 
-    def get_active_run(self) -> dict[str, Any] | None:
+    def get_latest_run(self, address_id: str) -> dict[str, Any] | None:
         rows = self._request(
             "GET",
             "runs",
             params={
-                "select": "id,started_at,finished_at,status,summary",
-                "status": "eq.running",
+                "select": "id,address_id,started_at,finished_at,status,summary",
+                "address_id": f"eq.{address_id}",
                 "order": "started_at.desc",
                 "limit": "1",
             },
         )
         return rows[0] if rows else None
 
-    def get_latest_run(self) -> dict[str, Any] | None:
-        rows = self._request(
-            "GET",
-            "runs",
-            params={
-                "select": "id,started_at,finished_at,status,summary",
-                "order": "started_at.desc",
-                "limit": "1",
-            },
-        )
-        return rows[0] if rows else None
-
-    def get_site_statuses(self) -> list[dict[str, Any]]:
+    def get_site_statuses(self, address_id: str) -> list[dict[str, Any]]:
         return (
             self._request(
                 "GET",
                 "site_status",
-                params={"select": "site,last_success_at,last_error,consecutive_failures"},
+                params={
+                    "select": "address_id,site,last_success_at,last_error,consecutive_failures",
+                    "address_id": f"eq.{address_id}",
+                },
             )
             or []
         )
 
-    def record_site_success(self, site: str) -> None:
+    def record_site_success(self, address_id: str, site: str) -> None:
         self._request(
             "POST",
             "site_status",
-            params={"on_conflict": "site"},
+            params={"on_conflict": "address_id,site"},
             json_body={
+                "address_id": address_id,
                 "site": site,
                 "last_success_at": _utc_now_iso(),
                 "last_error": None,
@@ -261,12 +330,16 @@ class SupabaseDB:
             prefer="resolution=merge-duplicates",
         )
 
-    def record_site_failure(self, site: str, error: str) -> int:
+    def record_site_failure(self, address_id: str, site: str, error: str) -> int:
         existing = (
             self._request(
                 "GET",
                 "site_status",
-                params={"select": "consecutive_failures", "site": f"eq.{site}"},
+                params={
+                    "select": "consecutive_failures",
+                    "address_id": f"eq.{address_id}",
+                    "site": f"eq.{site}",
+                },
             )
             or []
         )
@@ -275,8 +348,9 @@ class SupabaseDB:
         self._request(
             "POST",
             "site_status",
-            params={"on_conflict": "site"},
+            params={"on_conflict": "address_id,site"},
             json_body={
+                "address_id": address_id,
                 "site": site,
                 "last_error": error[:500],
                 "consecutive_failures": new_failures,
@@ -285,14 +359,15 @@ class SupabaseDB:
         )
         return new_failures
 
-    def get_results(self) -> dict[str, Any]:
-        """Return recent events, currently in-stock products, site health, and latest run."""
+    def get_results(self, address_id: str) -> dict[str, Any]:
+        """Return recent events, products, site health, and latest run for one address."""
         events = (
             self._request(
                 "GET",
                 "events",
                 params={
-                    "select": "id,kind,old_price,new_price,created_at,seen,products!inner(id,site,product_id,name,url,price,image_url,in_stock,tier)",
+                    "select": "id,kind,old_price,new_price,created_at,seen,products!inner(id,address_id,site,product_id,name,url,price,image_url,in_stock,tier)",
+                    "products.address_id": f"eq.{address_id}",
                     "order": "seen.asc,created_at.desc",
                     "limit": "100",
                 },
@@ -304,17 +379,17 @@ class SupabaseDB:
                 "GET",
                 "products",
                 params={
-                    "select": "id,site,product_id,name,url,price,image_url,in_stock,tier,first_seen_at,last_seen_at,last_in_stock_at",
+                    "select": "id,address_id,site,product_id,name,url,price,image_url,in_stock,tier,first_seen_at,last_seen_at,last_in_stock_at",
+                    "address_id": f"eq.{address_id}",
                     "order": "tier.asc,in_stock.desc,last_in_stock_at.desc.nullslast,name.asc",
                     "limit": "500",
                 },
             )
             or []
         )
-        latest_run = self.get_latest_run()
-        site_statuses = self.get_site_statuses()
+        latest_run = self.get_latest_run(address_id)
+        site_statuses = self.get_site_statuses(address_id)
 
-        # Sort events: unseen first, then tier asc (1->2->3), then newest created_at desc.
         events_sorted = sorted(
             events,
             key=lambda e: (
@@ -324,25 +399,97 @@ class SupabaseDB:
         )
 
         return {
+            "address_id": address_id,
             "latest_run": latest_run,
             "events": events_sorted,
             "products": products,
             "site_statuses": site_statuses,
         }
 
-    def mark_events_seen(self, event_ids: list[int] | None = None) -> None:
+    def mark_events_seen(self, address_id: str, event_ids: list[int] | None = None) -> None:
+        """Mark unseen events as seen strictly within the given address_id."""
         if event_ids:
-            id_list = ",".join(str(int(i)) for i in event_ids)
-            self._request(
-                "PATCH",
-                "events",
-                params={"id": f"in.({id_list})"},
-                json_body={"seen": True},
+            # Verify IDs belong to this address_id before patching.
+            id_csv = ",".join(str(int(i)) for i in event_ids)
+            matching = (
+                self._request(
+                    "GET",
+                    "events",
+                    params={
+                        "select": "id,products!inner(address_id)",
+                        "id": f"in.({id_csv})",
+                        "products.address_id": f"eq.{address_id}",
+                    },
+                )
+                or []
             )
+            target_ids = [int(row["id"]) for row in matching]
         else:
-            self._request(
-                "PATCH",
-                "events",
-                params={"seen": "eq.false"},
-                json_body={"seen": True},
+            unseen = (
+                self._request(
+                    "GET",
+                    "events",
+                    params={
+                        "select": "id,products!inner(address_id)",
+                        "seen": "eq.false",
+                        "products.address_id": f"eq.{address_id}",
+                    },
+                )
+                or []
             )
+            target_ids = [int(row["id"]) for row in unseen]
+
+        if not target_ids:
+            return
+        target_csv = ",".join(str(i) for i in target_ids)
+        self._request(
+            "PATCH",
+            "events",
+            params={"id": f"in.({target_csv})"},
+            json_body={"seen": True},
+        )
+
+    def prune_old_records(
+        self,
+        address_id: str,
+        runs_days: int = 14,
+        events_days: int = 30,
+        stale_products_days: int = 60,
+    ) -> None:
+        """Keep DB size bounded by removing old runs, old seen events, and stale OOS products."""
+        self._request(
+            "DELETE",
+            "runs",
+            params={
+                "address_id": f"eq.{address_id}",
+                "status": "neq.running",
+                "started_at": f"lt.{_days_ago_iso(runs_days)}",
+            },
+        )
+        old_events = (
+            self._request(
+                "GET",
+                "events",
+                params={
+                    "select": "id,products!inner(address_id)",
+                    "seen": "eq.true",
+                    "created_at": f"lt.{_days_ago_iso(events_days)}",
+                    "products.address_id": f"eq.{address_id}",
+                    "limit": "500",
+                },
+            )
+            or []
+        )
+        if old_events:
+            id_csv = ",".join(str(int(row["id"])) for row in old_events)
+            self._request("DELETE", "events", params={"id": f"in.({id_csv})"})
+
+        self._request(
+            "DELETE",
+            "products",
+            params={
+                "address_id": f"eq.{address_id}",
+                "in_stock": "eq.false",
+                "last_seen_at": f"lt.{_days_ago_iso(stale_products_days)}",
+            },
+        )

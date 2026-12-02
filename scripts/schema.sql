@@ -1,5 +1,5 @@
 -- Hot Wheels Stock Monitor: Supabase Postgres schema
--- Run once in Supabase Dashboard -> SQL Editor.
+-- Run in Supabase Dashboard -> SQL Editor.
 
 create extension if not exists pgcrypto;
 
@@ -8,6 +8,18 @@ create table if not exists users (
   username   text not null unique,
   password   text not null,
   created_at timestamptz not null default now()
+);
+
+create table if not exists addresses (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references users(id) on delete cascade,
+  label        text not null,                      -- e.g. Home, Office
+  pincode      text not null,                      -- 6-digit pincode (used by FirstCry, BigBasket)
+  address_line text,                               -- optional locality/street for quick-commerce
+  lat          double precision,                   -- optional latitude for quick-commerce
+  lng          double precision,                   -- optional longitude for quick-commerce
+  is_default   boolean not null default false,
+  created_at   timestamptz not null default now()
 );
 
 create table if not exists castings (
@@ -23,6 +35,7 @@ create table if not exists castings (
 
 create table if not exists products (
   id               bigserial primary key,
+  address_id       uuid not null references addresses(id) on delete cascade,
   site             text not null,                  -- firstcry, bigbasket, blinkit, zepto, instamart
   product_id       text not null,                  -- stable id or URL slug from the site
   name             text not null,
@@ -35,7 +48,7 @@ create table if not exists products (
   first_seen_at    timestamptz not null default now(),
   last_seen_at     timestamptz not null default now(),
   last_in_stock_at timestamptz,
-  unique (site, product_id)
+  unique (address_id, site, product_id)
 );
 
 create table if not exists events (
@@ -50,6 +63,7 @@ create table if not exists events (
 
 create table if not exists runs (
   id          bigserial primary key,
+  address_id  uuid not null references addresses(id) on delete cascade,
   started_at  timestamptz not null default now(),
   finished_at timestamptz,
   status      text not null default 'running',     -- running, done, failed
@@ -57,10 +71,12 @@ create table if not exists runs (
 );
 
 create table if not exists site_status (
-  site                 text primary key,
+  address_id           uuid not null references addresses(id) on delete cascade,
+  site                 text not null,
   last_success_at      timestamptz,
   last_error           text,
-  consecutive_failures int not null default 0
+  consecutive_failures int not null default 0,
+  primary key (address_id, site)
 );
 
 create table if not exists site_sessions (
@@ -69,13 +85,16 @@ create table if not exists site_sessions (
   updated_at timestamptz not null default now()
 );
 
-create index if not exists idx_products_site_in_stock on products (site, in_stock);
+create index if not exists idx_addresses_user on addresses (user_id, created_at);
+create index if not exists idx_products_address_site_stock on products (address_id, site, in_stock);
 create index if not exists idx_products_tier on products (tier);
 create index if not exists idx_events_created_at on events (created_at desc);
 create index if not exists idx_events_seen_created_at on events (seen, created_at desc);
+create index if not exists idx_runs_address_started on runs (address_id, started_at desc);
 
 -- Lock down all tables with Row Level Security; accessed server-side only via service_role.
 alter table users enable row level security;
+alter table addresses enable row level security;
 alter table castings enable row level security;
 alter table products enable row level security;
 alter table events enable row level security;

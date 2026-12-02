@@ -356,4 +356,28 @@ details.fantasy-group summary {
   border-radius: 999px;
 }
 
+.address-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.address-row select {
+  flex: 1 1 180px;
+}
+
+.address-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.address-form input {
+  flex: 1 1 140px;
+}
+
 .hidden { display: none !important; }
