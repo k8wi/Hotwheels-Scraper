@@ -13,6 +13,7 @@ const searchInput = document.getElementById("searchInput");
 const siteFilter = document.getElementById("siteFilter");
 const tierFilter = document.getElementById("tierFilter");
 const inStockOnly = document.getElementById("inStockOnly");
+const under200Only = document.getElementById("under200Only");
 
 let cachedData = null;
 let pollTimer = null;
@@ -138,11 +139,13 @@ function renderResults() {
   const selectedSite = siteFilter.value;
   const selectedTier = tierFilter.value;
   const onlyStock = inStockOnly.checked;
+  const onlyUnder200 = under200Only.checked;
 
   function matchesFilters(p) {
     if (selectedSite !== "all" && p.site !== selectedSite) return false;
     if (selectedTier !== "all" && String(p.tier) !== selectedTier) return false;
     if (onlyStock && !p.in_stock) return false;
+    if (onlyUnder200 && (p.price === null || p.price === undefined || Number(p.price) >= 200)) return false;
     if (q && !String(p.name || "").toLowerCase().includes(q)) return false;
     return true;
   }
@@ -277,6 +280,7 @@ searchInput?.addEventListener("input", renderResults);
 siteFilter?.addEventListener("change", renderResults);
 tierFilter?.addEventListener("change", renderResults);
 inStockOnly?.addEventListener("change", renderResults);
+under200Only?.addEventListener("change", renderResults);
 
 if (refreshBtn) {
   fetchResults();
