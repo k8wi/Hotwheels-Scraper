@@ -76,13 +76,16 @@
           <option value="2">Tier 2 (Mainline)</option>
           <option value="3">Tier 3 (Fantasy)</option>
         </select>
+        <select id="priceFilter" aria-label="Price range">
+          <option value="all">All Prices</option>
+          <option value="under_200">Under Rs 200</option>
+          <option value="200_400">Rs 200 - 400</option>
+          <option value="400_600">Rs 400 - 600</option>
+          <option value="over_600">Above Rs 600</option>
+        </select>
         <label class="toggle">
           <input type="checkbox" id="inStockOnly" checked />
           Only in stock
-        </label>
-        <label class="toggle">
-          <input type="checkbox" id="under200Only" />
-          Under Rs 200
         </label>
       </section>
 

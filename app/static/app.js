@@ -20,8 +20,8 @@ const addrLine = document.getElementById("addrLine");
 const searchInput = document.getElementById("searchInput");
 const siteFilter = document.getElementById("siteFilter");
 const tierFilter = document.getElementById("tierFilter");
+const priceFilter = document.getElementById("priceFilter");
 const inStockOnly = document.getElementById("inStockOnly");
-const under200Only = document.getElementById("under200Only");
 
 let cachedData = null;
 let pollTimer = null;
@@ -73,6 +73,8 @@ function showError(msg) {
 
 const SITE_LOGOS = {
   firstcry: "https://cdn.fcglcdn.com/brainbees/images/n/fc_logo.png",
+  bigbasket: "https://www.bbassets.com/bb2assets/pwa-icons/icons/bb96.png",
+  funcorp: "https://www.funcorp.in/cdn/shop/files/funcorp-logo-png-new.png",
 };
 
 function renderSiteLink(site, url) {
@@ -178,14 +180,25 @@ function renderResults() {
   const q = searchInput.value.trim().toLowerCase();
   const selectedSite = siteFilter.value;
   const selectedTier = tierFilter.value;
+  const selectedPrice = priceFilter.value;
   const onlyStock = inStockOnly.checked;
-  const onlyUnder200 = under200Only.checked;
+
+  function matchesPriceRange(priceVal) {
+    if (selectedPrice === "all") return true;
+    if (priceVal === null || priceVal === undefined || Number.isNaN(Number(priceVal))) return false;
+    const price = Number(priceVal);
+    if (selectedPrice === "under_200") return price < 200;
+    if (selectedPrice === "200_400") return price >= 200 && price <= 400;
+    if (selectedPrice === "400_600") return price > 400 && price <= 600;
+    if (selectedPrice === "over_600") return price > 600;
+    return true;
+  }
 
   function matchesFilters(p) {
     if (selectedSite !== "all" && p.site !== selectedSite) return false;
     if (selectedTier !== "all" && String(p.tier) !== selectedTier) return false;
     if (onlyStock && !p.in_stock) return false;
-    if (onlyUnder200 && (p.price === null || p.price === undefined || Number(p.price) >= 200)) return false;
+    if (!matchesPriceRange(p.price)) return false;
     if (q && !String(p.name || "").toLowerCase().includes(q)) return false;
     return true;
   }
@@ -383,8 +396,8 @@ markSeenBtn?.addEventListener("click", async () => {
 searchInput?.addEventListener("input", renderResults);
 siteFilter?.addEventListener("change", renderResults);
 tierFilter?.addEventListener("change", renderResults);
+priceFilter?.addEventListener("change", renderResults);
 inStockOnly?.addEventListener("change", renderResults);
-under200Only?.addEventListener("change", renderResults);
 
 if (refreshBtn) {
   fetchResults(selectedAddressId);

@@ -20,6 +20,7 @@ _HEADER_MAP = {
 _SITE_DISPLAY_MAP = {
     "firstcry": "FirstCry",
     "bigbasket": "BigBasket",
+    "funcorp": "FunCorp",
     "blinkit": "Blinkit",
     "zepto": "Zepto",
     "instamart": "Swiggy Instamart",
