@@ -39,9 +39,9 @@ function formatTime(isoStr) {
 }
 
 function tierBadge(tier) {
-  if (tier === 1) return '<span class="badge badge-tier1">Tier 1 • Chase/Premium</span>';
-  if (tier === 3) return '<span class="badge badge-tier3">Tier 3 • Fantasy</span>';
-  return '<span class="badge badge-tier2">Tier 2 • Mainline</span>';
+  if (tier === 1) return '<span class="badge badge-tier1">T1</span>';
+  if (tier === 3) return '<span class="badge badge-tier3">Fantasy</span>';
+  return '<span class="badge badge-tier2">T2</span>';
 }
 
 function eventBadge(kind) {
@@ -65,18 +65,20 @@ function renderCard(p, extraBadgeHtml = "") {
   const thumbHtml = p.image_url
     ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" />`
     : '<span class="thumb-empty">No img</span>';
-  const stockBadge = p.in_stock ? "" : '<span class="badge badge-oos">Out of Stock</span>';
+  const stockBadge = p.in_stock ? "" : '<span class="badge badge-oos">OOS</span>';
   return `
     <article class="item-card ${p.in_stock ? "" : "oos"}">
-      <div class="thumb">${thumbHtml}</div>
-      <div class="item-info">
-        <div class="badges">
+      <div class="thumb">
+        ${thumbHtml}
+        <div class="thumb-badges">
           <span class="badge badge-site">${esc(p.site)}</span>
           ${tierBadge(Number(p.tier || 2))}
           ${extraBadgeHtml}
           ${stockBadge}
         </div>
-        <div class="item-title">${esc(p.name)}</div>
+      </div>
+      <div class="item-info">
+        <div class="item-title" title="${esc(p.name)}">${esc(p.name)}</div>
         <div class="item-meta">
           <span class="price">${formatPrice(p.price)}</span>
           <a class="btn btn-sm" href="${esc(p.url)}" target="_blank" rel="noopener">Open</a>
