@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f97316" />
+  <title>Hot Wheels Stock Monitor</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <div class="app">
+    {% if not authenticated %}
+      <section class="panel login-box">
+        <h1>Hot Wheels Stock Monitor</h1>
+        <p class="last-updated">Enter your access token to continue.</p>
+        <form method="post" action="/auth/login">
+          <input type="password" name="token" placeholder="Access token" required autofocus />
+          <button type="submit" class="btn btn-primary">Unlock</button>
+        </form>
+      </section>
+    {% else %}
+      <header class="topbar">
+        <div>
+          <h1>Hot Wheels Stock Monitor</h1>
+          <div class="last-updated" id="lastUpdated">Last updated: Loading...</div>
+        </div>
+        <div class="actions">
+          <button id="refreshBtn" class="btn btn-primary">Refresh</button>
+          <form method="post" action="/auth/logout" style="margin:0;">
+            <button type="submit" class="btn" title="Lock">Lock</button>
+          </form>
+        </div>
+      </header>
+
+      <div id="errorBox" class="panel error-banner hidden"></div>
+      <div id="warningsBox" class="panel warn-banner hidden"></div>
+
+      <section id="progressPanel" class="panel hidden">
+        <strong>Refresh progress</strong>
+        <div id="progressList"></div>
+      </section>
+
+      <section class="panel filters">
+        <input type="search" id="searchInput" placeholder="Filter by car name..." />
+        <select id="siteFilter">
+          <option value="all">All Sites</option>
+          {% for site in enabled_sites %}
+            <option value="{{ site }}">{{ site }}</option>
+          {% endfor %}
+        </select>
+        <select id="tierFilter">
+          <option value="all">All Tiers</option>
+          <option value="1">Tier 1 (TH / Premium)</option>
+          <option value="2">Tier 2 (Mainline)</option>
+          <option value="3">Tier 3 (Fantasy)</option>
+        </select>
+        <label class="toggle">
+          <input type="checkbox" id="inStockOnly" checked />
+          Only in stock
+        </label>
+      </section>
+
+      <section id="eventsSection" class="hidden">
+        <div class="section-head">
+          <h2>New / Back in stock</h2>
+          <button id="markSeenBtn" class="btn btn-sm">Mark all seen</button>
+        </div>
+        <div id="eventsList" class="list"></div>
+      </section>
+
+      <section id="catalogSection"></section>
+    {% endif %}
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

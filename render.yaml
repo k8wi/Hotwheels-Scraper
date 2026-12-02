@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: hotwheels-monitor
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ACCESS_TOKEN
+        sync: false
+      - key: SEARCH_QUERY
+        value: hot wheels
+      - key: PINCODE
+        value: "560043"
+      - key: ENABLED_SITES
+        value: firstcry
+      - key: HEADLESS
+        value: "true"
+      - key: ALERT_ON_PRICE_DROP
+        value: "false"
+      - key: CAR_ONLY_FILTER
+        value: "true"
+      - key: MAX_PAGES
+        value: "3"
+      - key: REFRESH_COOLDOWN_SECONDS
+        value: "60"
+      - key: SITE_TIMEOUT_SECONDS
+        value: "60"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false

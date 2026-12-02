@@ -1,0 +1,130 @@
+name,year,series,is_treasure_hunt,is_super_th,car_type
+Nissan Skyline GT-R (BNR32),2025,Mainline,false,false,real
+Nissan Skyline GT-R (R34),2025,Mainline,false,false,real
+Nissan Skyline 2000GT-R,2025,Mainline,false,false,real
+Nissan Silvia S15,2025,Mainline,false,false,real
+Nissan Fairlady Z,2025,Mainline,false,false,real
+Nissan 300ZX Twin Turbo,2025,Mainline,false,false,real
+Datsun 240Z,2025,Mainline,false,false,real
+Datsun 510 Wagon,2025,Mainline,false,false,real
+Datsun 620,2025,Mainline,false,false,real
+Porsche 911 GT3,2025,Mainline,false,false,real
+Porsche 911 GT3 RS,2025,Mainline,false,false,real
+Porsche 911 Carrera RS 2.7,2025,Mainline,false,false,real
+Porsche 911 Turbo 3.6,2025,Mainline,false,false,real
+Porsche 935,2025,Mainline,false,false,real
+Porsche 944 Turbo,2025,Mainline,false,false,real
+Porsche Taycan Turbo S,2025,Mainline,false,false,real
+Porsche Cayman S,2025,Mainline,false,false,real
+Ferrari F40,2025,Mainline,false,false,real
+Ferrari SF90 Stradale,2025,Mainline,false,false,real
+Ferrari 499P,2025,Mainline,false,false,real
+Ferrari 296 GTB,2025,Mainline,false,false,real
+Ferrari 365 GTB4 Competizione,2025,Mainline,false,false,real
+Honda Civic Type R,2025,Mainline,false,false,real
+Honda Civic Si,2025,Mainline,false,false,real
+Honda S2000,2025,Mainline,false,false,real
+Honda NSX,2025,Mainline,false,false,real
+Honda City Turbo II,2025,Mainline,false,false,real
+Honda e,2025,Mainline,false,false,real
+Toyota Supra,2025,Mainline,false,false,real
+Toyota GR Supra,2025,Mainline,false,false,real
+Toyota AE86 Sprinter Trueno,2025,Mainline,false,false,real
+Toyota Land Cruiser,2025,Mainline,false,false,real
+Toyota Tacoma,2025,Mainline,false,false,real
+Mazda RX-7,2025,Mainline,false,false,real
+Mazda RX-7 FC3S,2025,Mainline,false,false,real
+Mazda MX-5 Miata,2025,Mainline,false,false,real
+Mazda 787B,2025,Mainline,false,false,real
+Subaru Impreza WRX,2025,Mainline,false,false,real
+Subaru BRZ,2025,Mainline,false,false,real
+Mitsubishi Lancer Evolution VI,2025,Mainline,false,false,real
+Mitsubishi 3000GT VR-4,2025,Mainline,false,false,real
+Lamborghini Huracan,2025,Mainline,false,false,real
+Lamborghini Aventador,2025,Mainline,false,false,real
+Lamborghini Countach,2025,Mainline,false,false,real
+Lamborghini Miura,2025,Mainline,false,false,real
+Lamborghini Sesto Elemento,2025,Mainline,false,false,real
+Bugatti Bolide,2025,Mainline,false,false,real
+Bugatti Chiron,2025,Mainline,false,false,real
+Pagani Zonda R,2025,Mainline,false,false,real
+Pagani Utopia,2025,Mainline,false,false,real
+Koenigsegg Jesko,2025,Mainline,false,false,real
+McLaren F1,2025,Mainline,false,false,real
+McLaren P1,2025,Mainline,false,false,real
+McLaren Senna,2025,Mainline,false,false,real
+McLaren Solus GT,2025,Mainline,false,false,real
+BMW M3,2025,Mainline,false,false,real
+BMW M4,2025,Mainline,false,false,real
+BMW M5,2025,Mainline,false,false,real
+BMW 2002,2025,Mainline,false,false,real
+Audi RS2 Avant,2025,Mainline,false,false,real
+Audi Avant RS2,2025,Mainline,false,false,real
+Audi R8 Spyder,2025,Mainline,false,false,real
+Audi Sport Quattro,2025,Mainline,false,false,real
+Audi RS 6 Avant,2025,Mainline,false,false,real
+Mercedes-Benz 500 E,2025,Mainline,false,false,real
+Mercedes-Benz 300 SL,2025,Mainline,false,false,real
+Mercedes-AMG GT,2025,Mainline,false,false,real
+Volkswagen Golf GTI,2025,Mainline,false,false,real
+Volkswagen Beetle,2025,Mainline,false,false,real
+Mini Cooper,2025,Mainline,false,false,real
+Mini JCW Electric,2025,Mainline,false,false,real
+Ford Mustang,2025,Mainline,false,false,real
+Ford Mustang Dark Horse,2025,Mainline,false,false,real
+Ford GT,2025,Mainline,false,false,real
+Ford Bronco,2025,Mainline,false,false,real
+Ford F-150 Lightning,2025,Mainline,false,false,real
+Ford Escort RS2000,2025,Mainline,false,false,real
+Chevrolet Corvette,2025,Mainline,false,false,real
+Chevrolet Camaro,2025,Mainline,false,false,real
+Chevrolet Impala SS,2025,Mainline,false,false,real
+Chevy Chevette,2025,Mainline,false,false,real
+Chevrolet Silverado,2025,Mainline,false,false,real
+Dodge Charger Hellcat,2025,Mainline,false,false,real
+Dodge Challenger SRT,2025,Mainline,false,false,real
+Dodge Viper,2025,Mainline,false,false,real
+Cadillac Celestiq,2026,Mainline,false,false,real
+Cadillac Project GTP,2025,Mainline,false,false,real
+Aston Martin Vantage,2025,Mainline,false,false,real
+Aston Martin Valkyrie,2025,Mainline,false,false,real
+Jaguar F-Type,2025,Mainline,false,false,real
+Alfa Romeo GTV6,2025,Mainline,false,false,real
+Volvo 240 Drift Wagon,2025,Mainline,false,false,real
+Volvo P1800 Gasser,2025,Mainline,false,false,real
+Cupra e-Racer,2025,Mainline,false,false,real
+Tesla Cybertruck,2025,Mainline,false,false,real
+DeLorean DMC-12,2025,Mainline,false,false,real
+Jeep Wrangler,2025,Mainline,false,false,real
+Land Rover Defender,2025,Mainline,false,false,real
+Party Wagon,2025,Pop Culture,false,false,real
+Bone Shaker,2025,Mainline,false,false,fantasy
+Twin Mill,2025,Mainline,false,false,fantasy
+Rodger Dodger,2025,Mainline,false,false,fantasy
+Deora II,2025,Mainline,false,false,fantasy
+Deora III,2025,Mainline,false,false,fantasy
+Sharkruiser,2025,Mainline,false,false,fantasy
+Rip Rod,2025,Mainline,false,false,fantasy
+Carbonator,2025,Mainline,false,false,fantasy
+Circle Tracker,2025,Mainline,false,false,fantasy
+Vairstrike,2025,Mainline,false,false,fantasy
+Hako Type D,2025,Mainline,false,false,fantasy
+Mod Speeder,2025,Mainline,false,false,fantasy
+Purple Passion,2025,Mainline,false,false,fantasy
+Track Dwagon,2025,Mainline,false,false,fantasy
+Baja Bison T5,2025,Mainline,false,false,fantasy
+Punk Rod,2025,Mainline,false,false,fantasy
+Time Attaxi,2025,Mainline,false,false,fantasy
+Slide Kick,2025,Mainline,false,false,fantasy
+Skull Shaker,2025,Mainline,false,false,fantasy
+Fish'd & Chip'd,2025,Mainline,false,false,fantasy
+Maelstrom,2025,Mainline,false,false,fantasy
+Loopster,2025,Mainline,false,false,fantasy
+Duck N' Roll,2025,Mainline,false,false,fantasy
+Donut Drifter,2025,Mainline,false,false,fantasy
+Street Wiener,2025,Mainline,false,false,fantasy
+Roller Toaster,2025,Mainline,false,false,fantasy
+Fast-Bed Hauler,2025,Mainline,false,false,fantasy
+Drift'n Break,2025,Mainline,false,false,fantasy
+Pass'n Gasser,2025,Mainline,false,false,fantasy
+Ridge Crest GT,2025,Mainline,false,false,fantasy
